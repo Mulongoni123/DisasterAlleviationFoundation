@@ -3,6 +3,8 @@ trigger:
   branches:
     include:
     - develop
+    - feature/*
+    - release/*
 
 pr:
   branches:
@@ -10,36 +12,42 @@ pr:
     - develop
 
 pool:
-  vmImage: 'windows-latest'
+  vmImage: 'ubuntu-latest'
 
 variables:
   buildConfiguration: 'Release'
-  buildPlatform: 'Any CPU'
   solution: '**/*.sln'
   
 steps:
-- task: NuGetToolInstaller@1
-  displayName: 'Install NuGet'
+- task: UseDotNet@2
+  displayName: 'Install .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '6.0.x'
 
-- task: NuGetCommand@2
+- task: DotNetCoreCLI@2
   displayName: 'Restore NuGet Packages'
   inputs:
-    restoreSolution: '$(solution)'
+    command: 'restore'
+    projects: '**/*.csproj'
 
-- task: VSBuild@1
+- task: DotNetCoreCLI@2
   displayName: 'Build Solution'
   inputs:
-    solution: '$(solution)'
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
+    command: 'build'
+    arguments: '--configuration $(buildConfiguration) --no-restore'
+    projects: '**/*.csproj'
 
-- task: VSTest@2
-  displayName: 'Run Unit Tests'
+- task: DotNetCoreCLI@2
+  displayName: 'Run Tests'
   inputs:
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
+    command: 'test'
+    arguments: '--configuration $(buildConfiguration) --no-build --verbosity normal'
+    projects: '**/*Tests/*.csproj'
 
 - script: |
-    echo "Build completed successfully!"
-    echo "Application would be deployed to test environment here"
-  displayName: 'Build Validation Complete'
+    echo "=== BUILD SUCCESSFUL ==="
+    echo "Solution: $(solution)"
+    echo "Build completed: $(date)"
+    echo "This simulates deployment validation"
+  displayName: 'Build Validation and Test Deployment'
