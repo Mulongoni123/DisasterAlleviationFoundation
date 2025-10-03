@@ -1,17 +1,45 @@
-# Minimal pipeline to demonstrate CI/CD
+# azure-pipelines.yml
 trigger:
   branches:
-    include: ['develop']
+    include:
+    - develop
+
+pr:
+  branches:
+    include:
+    - develop
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'windows-latest'
 
+variables:
+  buildConfiguration: 'Release'
+  buildPlatform: 'Any CPU'
+  solution: '**/*.sln'
+  
 steps:
+- task: NuGetToolInstaller@1
+  displayName: 'Install NuGet'
+
+- task: NuGetCommand@2
+  displayName: 'Restore NuGet Packages'
+  inputs:
+    restoreSolution: '$(solution)'
+
+- task: VSBuild@1
+  displayName: 'Build Solution'
+  inputs:
+    solution: '$(solution)'
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfiguration)'
+
+- task: VSTest@2
+  displayName: 'Run Unit Tests'
+  inputs:
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfiguration)'
+
 - script: |
-    echo "Starting build process for Disaster Alleviation Foundation"
-    echo "Simulating: NuGet package restore"
-    echo "Simulating: ASP.NET Core build" 
-    echo "Simulating: Unit test execution"
-    echo "Simulating: Deployment validation"
-    echo "BUILD SUCCESS: All validation steps completed"
-  displayName: 'Simulate Build and Deployment Process'
+    echo "Build completed successfully!"
+    echo "Application would be deployed to test environment here"
+  displayName: 'Build Validation Complete'
