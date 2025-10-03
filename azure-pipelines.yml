@@ -3,86 +3,43 @@ trigger:
   branches:
     include:
     - develop
-    - feature/*
-    - release/*
-    - hotfix/*
-  paths:
-    exclude:
-    - README.md
-    - '**/*.md'
 
 pr:
   branches:
     include:
     - develop
-    - main
+
+pool:
+  vmImage: 'windows-latest'
 
 variables:
   buildConfiguration: 'Release'
   buildPlatform: 'Any CPU'
   solution: '**/*.sln'
   
-stages:
-- stage: Build
-  displayName: 'Build and Test Stage'
-  jobs:
-  - job: Build
-    displayName: 'Build ASP.NET Core Application'
-    pool:
-      vmImage: 'windows-latest'
-    
-    steps:
-    - task: NuGetToolInstaller@1
-      displayName: 'Install NuGet'
-    
-    - task: NuGetCommand@2
-      displayName: 'Restore NuGet Packages'
-      inputs:
-        restoreSolution: '$(solution)'
-    
-    - task: VSBuild@1
-      displayName: 'Build Solution'
-      inputs:
-        solution: '$(solution)'
-        msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:PackageLocation="$(build.artifactStagingDirectory)"'
-        platform: '$(buildPlatform)'
-        configuration: '$(buildConfiguration)'
-    
-    - task: VSTest@2
-      displayName: 'Run Unit Tests'
-      inputs:
-        platform: '$(buildPlatform)'
-        configuration: '$(buildConfiguration)'
-    
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publish Build Artifacts'
-      inputs:
-        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
-        ArtifactName: 'drop'
-        publishLocation: 'Container'
+steps:
+- task: NuGetToolInstaller@1
+  displayName: 'Install NuGet'
 
-- stage: DeployTest
-  displayName: 'Deploy to Test Environment'
-  dependsOn: Build
-  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-  
-  jobs:
-  - deployment: DeployTest
-    displayName: 'Deploy to Test Environment'
-    environment: 'Test'
-    pool:
-      vmImage: 'windows-latest'
-    
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - download: current
-            artifact: drop
-            displayName: 'Download Build Artifacts'
-            
-          - script: |
-              echo "Application deployed to test environment successfully!"
-              echo "Build triggered from: $(Build.SourceBranch)"
-              echo "Future: Deploy to Azure App Service here"
-            displayName: 'Simulate Deployment'
+- task: NuGetCommand@2
+  displayName: 'Restore NuGet Packages'
+  inputs:
+    restoreSolution: '$(solution)'
+
+- task: VSBuild@1
+  displayName: 'Build Solution'
+  inputs:
+    solution: '$(solution)'
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfiguration)'
+
+- task: VSTest@2
+  displayName: 'Run Unit Tests'
+  inputs:
+    platform: '$(buildPlatform)'
+    configuration: '$(buildConfiguration)'
+
+- script: |
+    echo "Build completed successfully!"
+    echo "Application would be deployed to test environment here"
+  displayName: 'Build Validation Complete'
