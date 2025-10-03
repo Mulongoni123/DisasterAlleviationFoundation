@@ -1,0 +1,108 @@
+﻿@model IEnumerable<AvailableTaskViewModel>
+@{
+    ViewData["Title"] = "Available Tasks";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tasks me-2"></i>Available Tasks</h2>
+                <a asp-controller="Home" asp-action="VolunteerDashboard" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+            <p class="text-muted">Browse available disaster relief tasks and volunteer for assignments.</p>
+        </div>
+    </div>
+
+    <!-- Active Disasters with Available Tasks -->
+    <div class="row">
+        @if (Model.Any())
+        {
+            foreach (var task in Model)
+            {
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0">@task.Title</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">@task.Description</p>
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt me-1"></i>@task.Location
+                                </small>
+                            </div>
+
+                            <!-- Available Tasks for this Disaster -->
+                            <h6>Available Tasks:</h6>
+                            <div class="task-list">
+                                <div class="task-item border-bottom pb-2 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>@task.SkillsRequired</strong>
+                                            <br>
+                                            <small class="text-muted">
+                                                Urgency:
+                                                <span class="badge bg-danger">@task.UrgencyLevel</span>
+                                            </small>
+                                        </div>
+                                        <button class="btn btn-sm btn-primary"
+                                                onclick="volunteerForTask(@task.DisasterId, '@task.SkillsRequired')">
+                                            <i class="fas fa-hand-paper me-1"></i>Volunteer
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Available Tasks</h5>
+                        <p class="text-muted">There are currently no tasks available for volunteering.</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function volunteerForTask(disasterId, taskType) {
+            if (confirm(`Are you sure you want to volunteer for "${taskType}" task?`)) {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: '@Url.Action("VolunteerForTask", "Volunteer")',
+                    type: 'POST',
+                    data: {
+                        disasterId: disasterId,
+                        taskType: taskType,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error:', error);
+                        alert('An error occurred while volunteering for the task.');
+                    }
+                });
+            }
+        }
+    </script>
+}

@@ -1,0 +1,111 @@
+﻿@model IEnumerable<Donation>
+@{
+    ViewData["Title"] = "Manage Donations";
+}
+
+<div class="container">
+    <h2>Manage Donations</h2>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">All Donations</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                foreach (var donation in Model)
+                {
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>@donation.User?.FirstName @donation.User?.LastName</h6>
+                                <p class="mb-1"><strong>Type:</strong> @donation.DonationType</p>
+                                <p class="mb-1"><strong>Amount:</strong> R@(donation.Amount.ToString("N2"))</p>
+                                <p class="mb-1"><strong>Description:</strong> @donation.Description</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1">
+                                    <strong>Status:</strong>
+                                    <span class="badge @(donation.Status == "Approved" ? "bg-success" : donation.Status == "Rejected" ? "bg-danger" : "bg-warning")">
+                                        @donation.Status
+                                    </span>
+                                </p>
+                                <div class="mt-2">
+                                    @if (donation.Status == "Pending")
+                                    {
+                                        <button class="btn btn-sm btn-success" onclick="updateDonationStatus(@donation.DonationId, 'Approved')">
+                                            <i class="fas fa-check me-1"></i>Approve
+                                        </button>
+                                        <button class="btn btn-sm btn-danger" onclick="updateDonationStatus(@donation.DonationId, 'Rejected')">
+                                            <i class="fas fa-times me-1"></i>Reject
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-warning" onclick="updateDonationStatus(@donation.DonationId, 'Pending')">
+                                            <i class="fas fa-undo me-1"></i>Set Pending
+                                        </button>
+                                    }
+                                    <button class="btn btn-sm btn-info" onclick="viewDonationDetails(@donation.DonationId)">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <i class="fas fa-donate fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Donations Found</h5>
+                    <p class="text-muted">There are no donations in the system.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <a asp-controller="Home" asp-action="AdminDashboard" class="btn btn-secondary mt-3">
+        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+    </a>
+</div>
+
+@section Scripts {
+    <script>
+        function updateDonationStatus(donationId, status) {
+            const action = status === 'Approved' ? 'approve' :
+                          status === 'Rejected' ? 'reject' : 'set pending';
+
+            if (confirm(`Are you sure you want to ${action} this donation?`)) {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: '@Url.Action("UpdateDonationStatus", "Donation")',
+                    type: 'POST',
+                    data: {
+                        donationId: donationId,
+                        status: status,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error:', error);
+                        alert('An error occurred while updating the donation status.');
+                    }
+                });
+            }
+        }
+
+        function viewDonationDetails(donationId) {
+            alert('View details for donation ID: ' + donationId);
+        }
+    </script>
+}

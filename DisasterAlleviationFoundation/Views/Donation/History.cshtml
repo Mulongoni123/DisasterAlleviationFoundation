@@ -1,0 +1,254 @@
+﻿@model List<Donation>
+@{
+    ViewData["Title"] = "My Donation History";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-history me-2"></i>My Donation History</h2>
+                <a asp-controller="Donation" asp-action="Create" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Make New Donation
+                </a>
+            </div>
+
+            @if (Model.Any())
+            {
+                <!-- Stats Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4 class="card-title">@Model.Count</h4>
+                                <p class="card-text">Total Donations</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4 class="card-title">R@(Model.Sum(d => d.Amount).ToString("N2"))</h4>
+                                <p class="card-text">Total Amount</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4 class="card-title">@Model.Count(d => d.DonationType != "Money")</h4>
+                                <p class="card-text">Goods Donations</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h4 class="card-title">@Model.Count(d => d.DonationType == "Money")</h4>
+                                <p class="card-text">Monetary Donations</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Donations Table -->
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>All Donations</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Category</th>
+                                        <th>Description</th>
+                                        <th>Amount/Quantity</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var donation in Model.OrderByDescending(d => d.DonatedAt))
+                                    {
+                                        <tr>
+                                            <td>@donation.DonatedAt.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                <span class="badge bg-info">@donation.DonationType</span>
+                                            </td>
+                                            <td>@donation.Category</td>
+                                            <td>
+                                                @donation.Description
+                                                @if (donation.IsAnonymous)
+                                                {
+                                                    <span class="badge bg-secondary ms-1">Anonymous</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (donation.DonationType == "Money")
+                                                {
+                                                    <strong>R@(donation.Amount.ToString("N2"))</strong>
+                                                }
+                                                else
+                                                {
+                                                    <strong>@donation.Quantity @donation.Unit</strong>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge @GetStatusBadgeClass(donation.Status)">@donation.Status</span>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" 
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#donationModal@(donation.DonationId)">
+                                                    <i class="fas fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Modal for each donation -->
+                                        <div class="modal fade" id="donationModal@(donation.DonationId)" tabindex="-1">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content">
+                                                    <div class="modal-header bg-primary text-white">
+                                                        <h5 class="modal-title">Donation Details</h5>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row">
+                                                            <div class="col-6">
+                                                                <strong>Donation ID:</strong><br>
+                                                                <span class="text-muted">#@donation.DonationId</span>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <strong>Date:</strong><br>
+                                                                <span class="text-muted">@donation.DonatedAt.ToString("MMM dd, yyyy HH:mm")</span>
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+                                                        <div class="row">
+                                                            <div class="col-6">
+                                                                <strong>Type:</strong><br>
+                                                                <span class="text-muted">@donation.DonationType</span>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <strong>Category:</strong><br>
+                                                                <span class="text-muted">@donation.Category</span>
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+                                                        <div class="row">
+                                                            <div class="col-12">
+                                                                <strong>Description:</strong><br>
+                                                                <span class="text-muted">@donation.Description</span>
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+                                                        <div class="row">
+                                                            <div class="col-6">
+                                                                <strong>@(donation.DonationType == "Money" ? "Amount:" : "Quantity:")</strong><br>
+                                                                <span class="text-muted">
+                                                                    @if (donation.DonationType == "Money")
+                                                                    {
+                                                                        <text>R@(donation.Amount.ToString("N2"))</text>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <text>@donation.Quantity @donation.Unit</text>
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <strong>Status:</strong><br>
+                                                                <span class="badge @GetStatusBadgeClass(donation.Status)">@donation.Status</span>
+                                                            </div>
+                                                        </div>
+                                                        @if (!string.IsNullOrEmpty(donation.PreferredLocation))
+                                                        {
+                                                            <hr>
+                                                            <div class="row">
+                                                                <div class="col-12">
+                                                                    <strong>Preferred Location:</strong><br>
+                                                                    <span class="text-muted">@donation.PreferredLocation</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(donation.SpecialInstructions))
+                                                        {
+                                                            <hr>
+                                                            <div class="row">
+                                                                <div class="col-12">
+                                                                    <strong>Special Instructions:</strong><br>
+                                                                    <span class="text-muted">@donation.SpecialInstructions</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(donation.PaymentReference))
+                                                        {
+                                                            <hr>
+                                                            <div class="row">
+                                                                <div class="col-12">
+                                                                    <strong>Payment Reference:</strong><br>
+                                                                    <span class="text-muted">@donation.PaymentReference</span>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <!-- Empty State -->
+                <div class="text-center py-5">
+                    <div class="empty-state-icon mb-4">
+                        <i class="fas fa-donate fa-4x text-muted"></i>
+                    </div>
+                    <h3 class="text-muted">No Donations Yet</h3>
+                    <p class="text-muted mb-4">You haven't made any donations yet. Start making a difference today!</p>
+                    <a asp-controller="Donation" asp-action="Create" class="btn btn-primary btn-lg">
+                        <i class="fas fa-plus me-2"></i>Make Your First Donation
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-show modal if URL has hash
+        $(document).ready(function () {
+            if (window.location.hash) {
+                var modalId = window.location.hash;
+                $(modalId).modal('show');
+            }
+        });
+    </script>
+}
+
+@functions {
+    public string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "bg-warning",
+            "Received" => "bg-info",
+            "In Transit" => "bg-primary",
+            "Distributed" => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+}

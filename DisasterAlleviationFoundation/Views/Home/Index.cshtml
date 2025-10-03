@@ -1,0 +1,140 @@
+﻿@{
+    ViewData["Title"] = "Home - Disaster Relief";
+}
+
+<!-- Hero Section -->
+<section class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">Together We Can Make a Difference</h1>
+        <p class="lead mb-4">Providing immediate relief and long-term support to communities affected by natural disasters worldwide.</p>
+        <div class="row g-4 justify-content-center">
+            <div class="col-auto">
+                <a asp-controller="Donation" asp-action="Create" class="btn btn-light btn-lg">
+                    <i class="fas fa-donate me-2"></i>Make a Donation
+                </a>
+            </div>
+            <div class="col-auto">
+                <a asp-controller="Volunteer" asp-action="Register" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-hand-holding-heart me-2"></i>Become a Volunteer
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="container mb-5">
+    <div class="row text-center mb-5">
+        <div class="col">
+            <h2 class="fw-bold">How You Can Help</h2>
+            <p class="text-muted">Join us in our mission to provide relief to disaster-affected communities</p>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-exclamation-triangle fa-3x text-warning"></i>
+                    </div>
+                    <h4 class="card-title">Report Disasters</h4>
+                    <p class="card-text">Help us identify areas in need by reporting natural disasters and emergencies in your community.</p>
+                    <a asp-controller="Disaster" asp-action="Report" class="btn btn-outline-primary">Report Incident</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-donate fa-3x text-success"></i>
+                    </div>
+                    <h4 class="card-title">Make Donations</h4>
+                    <p class="card-text">Support our efforts by donating money, food, clothing, or medical supplies to affected areas.</p>
+                    <a asp-controller="Donation" asp-action="Create" class="btn btn-outline-success">Donate Now</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-users fa-3x text-info"></i>
+                    </div>
+                    <h4 class="card-title">Volunteer</h4>
+                    <p class="card-text">Join our team of dedicated volunteers and make a direct impact in disaster relief efforts.</p>
+                    <a asp-controller="Volunteer" asp-action="Register" class="btn btn-outline-info">Join Us</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="stats-counter">1,247</div>
+                <p class="text-muted">Disasters Responded To</p>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-counter">R2.5M</div>
+                <p class="text-muted">Donations Received</p>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-counter">8,942</div>
+                <p class="text-muted">Volunteers Registered</p>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-counter">56</div>
+                <p class="text-muted">Countries Reached</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Emergency Alert Section -->
+<section class="container my-5">
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-circle fa-2x me-3"></i>
+            <div>
+                <h4 class="alert-heading mb-1">Emergency Alert</h4>
+                <p class="mb-0">Recent earthquake in Coastal Region requires immediate assistance. <a href="#" class="alert-link">Learn how you can help</a>.</p>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</section>
+
+<!-- Recent Activities Section -->
+<section class="container mb-5">
+    <h2 class="text-center mb-4">Recent Activities</h2>
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <i class="fas fa-check-circle me-2"></i>Success Story
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">Flood Relief in River Valley</h5>
+                    <p class="card-text">Thanks to your donations, we've provided shelter and supplies to 500 families affected by recent floods.</p>
+                    <small class="text-muted">Posted 2 days ago</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <i class="fas fa-bullhorn me-2"></i>Urgent Need
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">Medical Supplies Required</h5>
+                    <p class="card-text">Emergency medical supplies needed for earthquake victims. Your contribution can save lives.</p>
+                    <small class="text-muted">Posted 5 hours ago</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

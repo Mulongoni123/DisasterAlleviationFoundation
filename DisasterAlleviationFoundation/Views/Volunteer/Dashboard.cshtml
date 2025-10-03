@@ -1,0 +1,99 @@
+﻿@model VolunteerDashboardViewModel
+
+<h2>Volunteer Dashboard</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Your Profile</h4>
+            </div>
+            <div class="card-body">
+                <p>
+                    <strong>Status:</strong>
+                    @if (Model.Volunteer.IsApproved)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                    }
+
+                </p>
+                <p><strong>Skills:</strong> @Model.Volunteer.Skills</p>
+                <p><strong>Availability:</strong> @Model.Volunteer.Availability</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Quick Actions</h4>
+            </div>
+            <div class="card-body">
+                <a href="@Url.Action("AvailableTasks")" class="btn btn-primary">Browse Available Tasks</a>
+                @if (!Model.Volunteer.IsApproved)
+                {
+                    <p class="text-muted mt-2">Awaiting admin approval to access tasks</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="col-md-4 mb-4">
+    <div class="card shadow">
+        <div class="card-body text-center">
+            <i class="fas fa-tasks fa-3x text-primary mb-3"></i>
+            <h5>My Tasks</h5>
+            <p>View and manage your assigned tasks</p>
+            <a asp-controller="Volunteer" asp-action="MyTasks" class="btn btn-primary">View My Tasks</a>
+        </div>
+    </div>
+</div>
+
+<h3 class="mt-4">Your Assignments</h3>
+@if (Model.Assignments.Any())
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Task</th>
+                <th>Disaster</th>
+                <th>Assigned</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var assignment in Model.Assignments)
+            {
+                <tr>
+                    <td>@assignment.TaskDescription</td>
+                    <td>@assignment.Disaster.Title</td>
+                    <td>@assignment.AssignedAt.ToString("MMM dd, yyyy")</td>
+                    <td>
+                        <span class="badge badge-@(assignment.Status == "Completed" ? "success" : "warning")">
+                            @assignment.Status
+                        </span>
+                    </td>
+                    <td>
+                        @if (assignment.Status != "Completed")
+                        {
+                            <form asp-action="UpdateAssignmentStatus" method="post" class="d-inline">
+                                <input type="hidden" name="assignmentId" value="@assignment.AssignmentId" />
+                                <button type="submit" name="status" value="InProgress" class="btn btn-sm btn-info">Start</button>
+                                <button type="submit" name="status" value="Completed" class="btn btn-sm btn-success">Complete</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No assignments yet. Browse available tasks to get started.</p>
+}

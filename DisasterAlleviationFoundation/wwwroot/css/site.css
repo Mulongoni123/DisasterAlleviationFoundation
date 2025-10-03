@@ -1,0 +1,295 @@
+/* ================================
+   Reset & Base Styles
+================================ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    height: 100%;
+    font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #333;
+}
+
+/* ================================
+   Focus Styles
+================================ */
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus,
+.form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    outline: none;
+}
+
+/* ================================
+   Layout
+================================ */
+main {
+    flex: 1;
+    width: 100%;
+}
+
+/* ================================
+   Footer
+================================ */
+.footer {
+    background-color: #2c3e50;
+    color: white;
+    padding: 1rem 0;
+    margin-top: auto;
+    font-size: 0.85rem;
+    width: 100%;
+}
+
+    .footer a {
+        color: #bdc3c7;
+        text-decoration: none;
+        transition: color 0.3s ease;
+    }
+
+        .footer a:hover {
+            color: white;
+            text-decoration: underline;
+        }
+
+/* ================================
+   Color Variables
+================================ */
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #3498db;
+    --accent-color: #e74c3c;
+    --success-color: #27ae60;
+    --warning-color: #f39c12;
+    --light-bg: #f8f9fa;
+}
+
+/* ================================
+   Hero Section
+================================ */
+.hero-section {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 100px 0;
+    margin-bottom: 50px;
+    text-align: center;
+}
+
+    .hero-section h1 {
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .hero-section .lead {
+        font-size: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+/* ================================
+   Feature Cards
+================================ */
+.feature-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+.feature-icon {
+    margin-bottom: 1rem;
+    color: var(--secondary-color);
+}
+
+/* ================================
+   Stats
+================================ */
+.stats-counter {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--secondary-color);
+}
+
+/* ================================
+   Buttons
+================================ */
+.btn-primary {
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+    border-radius: 50px;
+    padding: 10px 30px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+    .btn-primary:hover {
+        background-color: #2980b9;
+        border-color: #2980b9;
+        transform: translateY(-2px);
+    }
+
+.btn-outline-primary {
+    border-color: var(--secondary-color);
+    color: var(--secondary-color);
+    border-radius: 50px;
+    transition: all 0.3s ease;
+}
+
+    .btn-outline-primary:hover {
+        background-color: var(--secondary-color);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+/* ================================
+   Navigation
+================================ */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+    color: var(--primary-color) !important;
+}
+
+.nav-link {
+    font-weight: 500;
+    color: var(--primary-color) !important;
+    transition: color 0.3s ease;
+}
+
+    .nav-link:hover {
+        color: var(--secondary-color) !important;
+    }
+
+.navbar {
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+/* ================================
+   Alerts
+================================ */
+.alert-warning {
+    background-color: #fff3cd;
+    border-color: #ffeaa7;
+    color: #856404;
+    border-radius: 8px;
+}
+
+.alert-success {
+    background-color: #d1edff;
+    border-color: #b3d9ff;
+    color: var(--primary-color);
+    border-radius: 8px;
+}
+
+/* ================================
+   Cards
+================================ */
+.card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.card-header {
+    background-color: var(--primary-color);
+    color: white;
+    font-weight: 600;
+    border-radius: 10px 10px 0 0 !important;
+}
+
+/* ================================
+   Profile
+================================ */
+.profile-avatar {
+    width: 100px;
+    height: 100px;
+    background-color: #e9ecef;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: var(--primary-color);
+    margin: 0 auto;
+}
+
+.profile-section {
+    background: white;
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+/* ================================
+   Responsive
+================================ */
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 60px 0;
+    }
+
+        .hero-section h1 {
+            font-size: 2rem;
+        }
+
+    .stats-counter {
+        font-size: 2rem;
+    }
+
+    .footer {
+        text-align: center;
+    }
+
+        .footer .text-md-end {
+            text-align: center !important;
+            margin-top: 0.5rem;
+        }
+}
+
+@media (max-width: 576px) {
+    .hero-section {
+        padding: 40px 0;
+    }
+
+        .hero-section h1 {
+            font-size: 1.75rem;
+        }
+
+    .footer {
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 360px) {
+    html {
+        font-size: 13px;
+    }
+
+    .hero-section {
+        padding: 30px 0;
+    }
+
+    .footer {
+        font-size: 0.8rem;
+    }
+}
+
