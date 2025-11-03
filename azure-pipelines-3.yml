@@ -1,0 +1,419 @@
+# azure-pipelines.yml
+name: $(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  branches:
+    include:
+    - main
+    - develop
+    - release/*
+  paths:
+    exclude:
+    - README.md
+    - docs/*
+    - '**/*.md'
+
+pr:
+  branches:
+    include:
+    - main
+    - develop
+  paths:
+    exclude:
+    - README.md
+    - docs/*
+
+variables:
+  - name: buildConfiguration
+    value: 'Release'
+  - name: azureSubscription
+    value: 'Azure-Connection-Service-Principal'
+  - name: webAppName
+    value: 'disaster-alleviation-foundation'
+  - group: 'Production-Secrets'
+  - group: 'Application-Settings'
+
+stages:
+
+# ======== BUILD AND TEST STAGE ========
+- stage: Build_Test
+  displayName: 'Build and Test'
+  jobs:
+  
+  - job: Build
+    displayName: 'Build Application'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Use .NET 8 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '8.0.x'
+        includePreviewVersions: false
+
+    - script: dotnet --info
+      displayName: 'Display .NET Information'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore Dependencies'
+      inputs:
+        command: 'restore'
+        projects: '**/*.csproj'
+        arguments: '--verbosity detailed'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build Solution'
+      inputs:
+        command: 'build'
+        arguments: '--configuration $(buildConfiguration) --no-restore --verbosity detailed'
+        projects: '**/*.csproj'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Unit Tests'
+      inputs:
+        command: 'test'
+        arguments: '--configuration $(buildConfiguration) --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory $(Build.SourcesDirectory)/TestResults'
+        projects: '**/*Tests/*.csproj'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        testRunTitle: 'Unit Tests - $(Build.BuildNumber)'
+      condition: succeededOrFailed()
+
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish Code Coverage'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Build Artifacts'
+      inputs:
+        targetPath: '$(Build.SourcesDirectory)/bin/$(buildConfiguration)'
+        artifact: 'webapp-package'
+        publishLocation: 'pipeline'
+
+# ======== SECURITY SCAN STAGE ========
+- stage: Security_Scan
+  displayName: 'Security Validation'
+  dependsOn: Build_Test
+  condition: succeeded()
+  
+  jobs:
+  - job: Security_Check
+    displayName: 'Run Security Scans'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - task: DotNetCoreCLI@2
+      displayName: 'Security Audit'
+      inputs:
+        command: 'custom'
+        custom: 'tool'
+        arguments: 'install --global dotnet-retire'
+        
+    - script: |
+        dotnet retire --src-folder $(Build.SourcesDirectory) --output-format json > security-scan-results.json
+      displayName: 'Vulnerability Scan'
+      
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Security Report'
+      inputs:
+        PathtoPublish: 'security-scan-results.json'
+        ArtifactName: 'security-reports'
+
+# ======== DEPLOY TO STAGING STAGE ========
+- stage: Deploy_Staging
+  displayName: 'Deploy to Staging'
+  dependsOn: Security_Scan
+  condition: succeeded()
+  
+  jobs:
+  - deployment: Deploy_Staging
+    displayName: 'Deploy to Staging Environment'
+    environment: 'Staging'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: webapp-package
+            displayName: 'Download Build Artifacts'
+            
+          - task: AzureAppServiceManage@0
+            displayName: 'Stop Staging App Service'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              Action: 'Stop Azure App Service'
+              WebAppName: '$(webAppName)-staging'
+              
+          - task: AzureAppServiceManage@0
+            displayName: 'Start Staging App Service'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              Action: 'Start Azure App Service'
+              WebAppName: '$(webAppName)-staging'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure App Service (Staging)'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appType: 'webApp'
+              appName: '$(webAppName)-staging'
+              package: '$(Pipeline.Workspace)/webapp-package'
+              deploymentMethod: 'auto'
+
+          - task: PowerShell@2
+            displayName: 'Run Staging Health Checks'
+            inputs:
+              targetType: 'inline'
+              script: |
+                $baseUrl = "https://$(webAppName)-staging.azurewebsites.net"
+                
+                # Test application health endpoint
+                $healthResponse = Invoke-WebRequest -Uri "$baseUrl/health" -UseBasicParsing
+                if ($healthResponse.StatusCode -ne 200) {
+                    Write-Error "Health check failed with status: $($healthResponse.StatusCode)"
+                    exit 1
+                }
+                
+                # Test database connectivity
+                $dbResponse = Invoke-WebRequest -Uri "$baseUrl/api/health/database" -UseBasicParsing
+                if ($dbResponse.StatusCode -ne 200) {
+                    Write-Error "Database health check failed"
+                    exit 1
+                }
+                
+                # Test critical API endpoints
+                $apiResponse = Invoke-WebRequest -Uri "$baseUrl/api/donations" -UseBasicParsing
+                if ($apiResponse.StatusCode -ne 200) {
+                    Write-Error "API endpoint test failed"
+                    exit 1
+                }
+                
+                Write-Host "All health checks passed successfully"
+
+# ======== INTEGRATION TESTS STAGE ========
+- stage: Integration_Tests
+  displayName: 'Integration Tests'
+  dependsOn: Deploy_Staging
+  condition: succeeded()
+  
+  jobs:
+  - job: Run_Integration_Tests
+    displayName: 'Run Integration Tests against Staging'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Integration Tests'
+      inputs:
+        command: 'test'
+        arguments: '--configuration $(buildConfiguration) --filter Category=Integration --logger trx'
+        projects: '**/*Tests/*.csproj'
+        
+    - task: PublishTestResults@2
+      displayName: 'Publish Integration Test Results'
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+
+# ======== APPROVAL GATE ========
+- stage: Production_Approval
+  displayName: 'Production Approval'
+  dependsOn: Integration_Tests
+  condition: succeeded()
+  
+  jobs:
+  - job: Wait_For_Approval
+    displayName: 'Wait for Production Deployment Approval'
+    pool: server
+    timeoutInMinutes: 4320 # 3 days
+    
+    steps:
+    - task: ManualValidation@0
+      displayName: 'Approve Production Deployment'
+      inputs:
+        instructions: 'Please review the staging deployment and approve for production deployment.'
+        onTimeout: 'reject'
+
+# ======== DEPLOY TO PRODUCTION STAGE ========
+- stage: Deploy_Production
+  displayName: 'Deploy to Production'
+  dependsOn: Production_Approval
+  condition: succeeded()
+  
+  jobs:
+  - deployment: Deploy_Production
+    displayName: 'Deploy to Production with Blue-Green Strategy'
+    environment: 'Production'
+    strategy:
+      rolling:
+        preDeploy:
+          steps:
+          - download: current
+            artifact: webapp-package
+            displayName: 'Download Build Artifacts'
+            
+          - script: |
+              echo "Starting blue-green deployment process"
+              echo "Current slot: production"
+              echo "Target slot: staging-slot"
+            displayName: 'Initialize Deployment'
+            
+        deploy:
+          steps:
+          - task: AzureAppServiceManage@0
+            displayName: 'Swap Production Slots'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              Action: 'Swap Slots'
+              WebAppName: '$(webAppName)'
+              SourceSlot: 'staging-slot'
+              
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Production Slot'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appType: 'webApp'
+              appName: '$(webAppName)'
+              package: '$(Pipeline.Workspace)/webapp-package'
+              deploymentMethod: 'auto'
+              deploymentSlot: 'staging-slot'
+
+        postDeploy:
+          steps:
+          - task: PowerShell@2
+            displayName: 'Production Health Validation'
+            inputs:
+              targetType: 'inline'
+              script: |
+                $productionUrl = "https://$(webAppName).azurewebsites.net"
+                
+                # Comprehensive health checks
+                $endpoints = @(
+                  "/health",
+                  "/api/health/database",
+                  "/api/donations",
+                  "/api/users/status"
+                )
+                
+                foreach ($endpoint in $endpoints) {
+                  try {
+                    $response = Invoke-WebRequest -Uri "$productionUrl$endpoint" -UseBasicParsing -TimeoutSec 30
+                    if ($response.StatusCode -ne 200) {
+                      Write-Error "Endpoint $endpoint returned status: $($response.StatusCode)"
+                      exit 1
+                    }
+                    Write-Host "✓ $endpoint - Healthy"
+                  }
+                  catch {
+                    Write-Error "Endpoint $endpoint failed: $($_.Exception.Message)"
+                    exit 1
+                  }
+                }
+                
+                Write-Host "All production health checks passed"
+
+          - task: AzureAppServiceManage@0
+            displayName: 'Warm Up Application'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              Action: 'Start Azure App Service'
+              WebAppName: '$(webAppName)'
+
+# ======== ROLLBACK STAGE ========
+- stage: Rollback_Procedure
+  displayName: 'Rollback Procedure'
+  dependsOn: 
+  - Deploy_Production
+  condition: failed()
+  
+  jobs:
+  - deployment: Execute_Rollback
+    displayName: 'Execute Automated Rollback'
+    environment: 'Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: PowerShell@2
+            displayName: 'Trigger Rollback'
+            inputs:
+              targetType: 'inline'
+              script: |
+                Write-Host "🚨 DEPLOYMENT FAILURE DETECTED - INITIATING ROLLBACK"
+                
+                # Swap back to previous version
+                Write-Host "Swapping back to previous deployment slot..."
+                
+                # Send alert notifications
+                Write-Host "Sending rollback notifications..."
+                
+          - task: AzureAppServiceManage@0
+            displayName: 'Rollback to Previous Version'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              Action: 'Swap Slots'
+              WebAppName: '$(webAppName)'
+              SourceSlot: 'production'
+              
+          - task: SlackNotification@0
+            displayName: 'Send Rollback Notification'
+            inputs:
+              slackChannel: '#deployments-alerts'
+              slackMessage: '🚨 Automated rollback executed for build $(Build.BuildNumber). Deployment to production failed.'
+
+# ======== MONITORING STAGE ========
+- stage: Post_Deployment_Monitoring
+  displayName: 'Post-Deployment Monitoring'
+  dependsOn: Deploy_Production
+  condition: succeeded()
+  
+  jobs:
+  - job: Monitor_Application
+    displayName: 'Monitor Application Health'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - task: PowerShell@2
+      displayName: 'Initial Performance Check'
+      inputs:
+        targetType: 'inline'
+        script: |
+          # Monitor key performance indicators for 5 minutes
+          $productionUrl = "https://$(webAppName).azurewebsites.net"
+          $successCount = 0
+          $totalChecks = 10
+          
+          for ($i = 1; $i -le $totalChecks; $i++) {
+            try {
+              $response = Measure-Command { 
+                Invoke-WebRequest -Uri "$productionUrl/health" -UseBasicParsing 
+              }
+              
+              if ($response.TotalSeconds -lt 2) {
+                $successCount++
+              }
+              
+              Write-Host "Check $i - Response time: $($response.TotalSeconds)s"
+              Start-Sleep -Seconds 30
+            }
+            catch {
+              Write-Warning "Check $i failed: $($_.Exception.Message)"
+            }
+          }
+          
+          if ($successCount -lt 8) {
+            Write-Warning "Performance degradation detected - only $successCount/$totalChecks checks passed"
+          } else {
+            Write-Host "✅ Post-deployment monitoring completed successfully"
+          }
