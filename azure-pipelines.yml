@@ -1,4 +1,3 @@
-# azure-pipelines.yml
 trigger:
   branches:
     include:
@@ -6,25 +5,13 @@ trigger:
     - feature/*
     - release/*
     - main
-  paths:
-    exclude:
-    - README.md
-    - '**/*.md'
-
-pr:
-  branches:
-    include:
-    - develop
-    - main
 
 pool:
   vmImage: 'ubuntu-latest'
 
 variables:
   buildConfiguration: 'Release'
-  solution: '**/*.sln'
-  testProject: '**/*Tests/*.csproj'
-  
+
 stages:
 - stage: Build
   displayName: 'Build Stage'
@@ -36,28 +23,29 @@ stages:
       displayName: 'Install .NET SDK'
       inputs:
         packageType: 'sdk'
-        version: '6.0.x'
+        version: '8.0.x'
 
     - task: DotNetCoreCLI@2
       displayName: 'Restore NuGet Packages'
       inputs:
         command: 'restore'
-        projects: '$(solution)'
+        projects: '**/*.csproj'
+        feedsToUse: 'select'
 
     - task: DotNetCoreCLI@2
-      displayName: 'Compile Code'
+      displayName: 'Build Solution'
       inputs:
         command: 'build'
-        arguments: '--configuration $(buildConfiguration) --no-restore'
-        projects: '$(solution)'
+        arguments: '--configuration Release --no-restore'
+        projects: '**/*.csproj'
 
     - task: DotNetCoreCLI@2
       displayName: 'Run Tests'
       inputs:
         command: 'test'
-        arguments: '--configuration $(buildConfiguration) --no-build --verbosity normal'
-        projects: '$(testProject)'
-      condition: and(succeeded(), ne(variables['testProject'], ''))
+        arguments: '--configuration Release --no-build --verbosity normal'
+        projects: '**/*Tests/*.csproj'
+      condition: succeeded()
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Build Output'
@@ -66,47 +54,34 @@ stages:
         ArtifactName: 'build-output'
         publishLocation: 'Container'
 
-- stage: DeployToTest
-  displayName: 'Deploy to Test Environment'
+# ======== ADD LOAD TEST STAGE HERE ========
+- stage: LoadTest
+  displayName: 'Load and Stress Testing'
   dependsOn: Build
-  condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/develop'), eq(variables['Build.SourceBranchName'], 'develop')))
+  condition: succeeded()
   
   jobs:
-  - job: DeployTest
-    displayName: 'Deploy Application to Test'
-    steps:
-    - download: current
-      artifact: build-output
-      displayName: 'Download Build Artifacts'
+  - job: LoadTest
+    displayName: 'Run Load Tests'
+    pool:
+      vmImage: 'windows-latest'
     
-    - script: |
-        echo "=============================================="
-        echo "DEPLOYING TO TEST ENVIRONMENT"
-        echo "=============================================="
-        echo "Application: Disaster Alleviation Foundation"
-        echo "Branch: $(Build.SourceBranchName)"
-        echo "Build ID: $(Build.BuildId)"
-        echo "Deployment Time: $(date)"
-        echo ""
-        echo "Deployment Steps Completed:"
-        echo "✅ Artifacts downloaded"
-        echo "✅ Environment validation"
-        echo "✅ Configuration applied"
-        echo "✅ Deployment simulated"
-        echo ""
-        echo "Application would now be deployed to:"
-        echo "- Azure App Service: Test Environment"
-        echo "- Database: Test SQL Server"
-        echo "- Storage: Test Storage Account"
-        echo "=============================================="
-        
-        # Create deployment marker file
-        echo "Deployment completed successfully at $(date)" > deployment-success.txt
-      displayName: 'Deploy and Validate Test Environment'
+    steps:
+    - task: PowerShell@2
+      displayName: 'Execute Load Test Simulation'
+      inputs:
+        targetType: 'filePath'
+        filePath: 'LoadTests/run-local.ps1'
+        pwsh: true
     
     - task: PublishBuildArtifacts@1
-      displayName: 'Publish Deployment Results'
+      displayName: 'Publish Load Test Report'
       inputs:
-        PathtoPublish: 'deployment-success.txt'
-        ArtifactName: 'deployment-validation'
-        publishLocation: 'Container'
+        PathtoPublish: 'LoadTests/load-test-report.md'
+        ArtifactName: 'load-test-results'
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Test Results'
+      inputs:
+        PathtoPublish: 'LoadTests/pipeline-results.properties'
+        ArtifactName: 'test-metrics'
