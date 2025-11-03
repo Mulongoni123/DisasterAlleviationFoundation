@@ -1,34 +1,139 @@
-# ASP.NET Core (.NET Framework)
-# Build and test ASP.NET Core projects targeting the full .NET Framework.
-# Add steps that publish symbols, save build artifacts, and more:
-# https://docs.microsoft.com/azure/devops/pipelines/languages/dotnet-core
-
+# azure-pipelines.yml
 trigger:
-- master
-
-pool:
-  vmImage: 'windows-latest'
+  branches:
+    include:
+    - main
+    - develop
 
 variables:
-  solution: '**/*.sln'
-  buildPlatform: 'Any CPU'
   buildConfiguration: 'Release'
+  testRunTitle: 'Unit Tests $(Build.BuildNumber)'
 
-steps:
-- task: NuGetToolInstaller@1
-
-- task: NuGetCommand@2
-  inputs:
-    restoreSolution: '$(solution)'
-
-- task: VSBuild@1
-  inputs:
-    solution: '$(solution)'
-    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.zip" /p:DeployIisAppPath="Default Web Site"'
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
-
-- task: VSTest@2
-  inputs:
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
+stages:
+- stage: Test
+  displayName: 'Test and Metrics'
+  jobs:
+  - job: UnitTests
+    displayName: 'Run Unit Tests with Metrics'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Setup .NET 8 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '8.0.x'
+    
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore Packages'
+      inputs:
+        command: 'restore'
+        projects: '**/*.csproj'
+    
+    - task: DotNetCoreCLI@2
+      displayName: 'Build Solution'
+      inputs:
+        command: 'build'
+        arguments: '--configuration $(buildConfiguration) --no-restore'
+        projects: '**/*.csproj'
+    
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Tests with Code Coverage'
+      inputs:
+        command: 'test'
+        arguments: '--configuration $(buildConfiguration) --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx" --results-directory $(Build.SourcesDirectory)/TestResults'
+        publishTestResults: false
+    
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish Code Coverage Results'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
+    
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        testRunTitle: '$(testRunTitle)'
+        failTaskOnFailedTests: false
+    
+    - task: PowerShell@2
+      displayName: 'Generate Test Metrics Report'
+      inputs:
+        targetType: 'inline'
+        script: |
+          # Extract test results
+          $testResultFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)/TestResults" -Filter "*.trx" -Recurse
+          $totalTests = 0
+          $passedTests = 0
+          $failedTests = 0
+          
+          foreach ($file in $testResultFiles) {
+              [xml]$trx = Get-Content $file.FullName
+              $totalTests += [int]$trx.TestRun.ResultSummary.Counters.total
+              $passedTests += [int]$trx.TestRun.ResultSummary.Counters.passed
+              $failedTests += [int]$trx.TestRun.ResultSummary.Counters.failed
+          }
+          
+          # Extract coverage data
+          $coverageFiles = Get-ChildItem -Path "$(Agent.TempDirectory)" -Filter "coverage.cobertura.xml" -Recurse
+          $lineCoverage = 0
+          $branchCoverage = 0
+          
+          if ($coverageFiles) {
+              [xml]$coverage = Get-Content $coverageFiles[0].FullName
+              $lineCoverage = [math]::Round([double]$coverage.coverage.'line-rate' * 100, 2)
+              $branchCoverage = [math]::Round([double]$coverage.coverage.'branch-rate' * 100, 2)
+          }
+          
+          # Calculate success rate
+          $successRate = if ($totalTests -gt 0) { [math]::Round(($passedTests / $totalTests) * 100, 2) } else { 0 }
+          
+          # Generate markdown report
+          $report = @"
+          # Unit Test Metrics Report - Build $(Build.BuildNumber)
+          
+          ## Test Results Summary
+          | Metric | Value |
+          |--------|-------|
+          | Total Tests | $totalTests |
+          | Passed Tests | $passedTests |
+          | Failed Tests | $failedTests |
+          | Success Rate | $successRate% |
+          
+          ## Code Coverage
+          | Coverage Type | Percentage |
+          |---------------|------------|
+          | Line Coverage | $lineCoverage% |
+          | Branch Coverage | $branchCoverage% |
+          
+          ## Quality Gates
+          - $(if ($successRate -ge 80) { '✅' } else { '❌' }) Test Success Rate: $successRate% (Target: ≥80%)
+          - $(if ($lineCoverage -ge 70) { '✅' } else { '❌' }) Line Coverage: $lineCoverage% (Target: ≥70%)
+          - $(if ($failedTests -eq 0) { '✅' } else { '❌' }) No Failed Tests: $failedTests failed
+          
+          ## Recommendations
+          $(
+            if ($successRate -lt 80) { "- ❗ Improve test success rate`n" }
+            if ($lineCoverage -lt 70) { "- ❗ Increase code coverage`n" }
+            if ($failedTests -gt 0) { "- ❗ Fix failing tests`n" }
+            if ($successRate -ge 80 -and $lineCoverage -ge 70 -and $failedTests -eq 0) { "- ✅ All quality gates passed`n" }
+          )
+          "@
+          
+          Write-Host "##vso[task.setvariable variable=TOTAL_TESTS]$totalTests"
+          Write-Host "##vso[task.setvariable variable=PASSED_TESTS]$passedTests"
+          Write-Host "##vso[task.setvariable variable=FAILED_TESTS]$failedTests"
+          Write-Host "##vso[task.setvariable variable=SUCCESS_RATE]$successRate"
+          Write-Host "##vso[task.setvariable variable=LINE_COVERAGE]$lineCoverage"
+          
+          $report | Out-File -FilePath "$(Build.SourcesDirectory)/test-metrics-report.md"
+          Write-Host "Test metrics report generated successfully"
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Test Metrics Report'
+      inputs:
+        PathtoPublish: '$(Build.SourcesDirectory)/test-metrics-report.md'
+        ArtifactName: 'test-metrics'
