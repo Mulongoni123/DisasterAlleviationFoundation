@@ -110,3 +110,35 @@ stages:
         PathtoPublish: 'deployment-success.txt'
         ArtifactName: 'deployment-validation'
         publishLocation: 'Container'
+
+# ======== ADD LOAD TESTING STAGE HERE ========
+- stage: LoadTest
+  displayName: 'Load and Stress Testing'
+  dependsOn: Build
+  condition: succeeded()
+  
+  jobs:
+  - job: LoadTest
+    displayName: 'Run Load Tests'
+    pool:
+      vmImage: 'windows-latest'
+    
+    steps:
+    - task: PowerShell@2
+      displayName: 'Execute Load Test Simulation'
+      inputs:
+        targetType: 'filePath'
+        filePath: 'LoadTests/run-local.ps1'
+        pwsh: true
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Load Test Report'
+      inputs:
+        PathtoPublish: 'LoadTests/load-test-report.md'
+        ArtifactName: 'load-test-results'
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Test Results'
+      inputs:
+        PathtoPublish: 'LoadTests/pipeline-results.properties'
+        ArtifactName: 'test-metrics'
