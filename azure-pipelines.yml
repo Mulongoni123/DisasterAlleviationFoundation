@@ -1,3 +1,17 @@
+trigger:
+  branches:
+    include:
+    - develop
+    - feature/*
+    - release/*
+    - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
 stages:
 - stage: Build
   displayName: 'Build Stage'
@@ -9,13 +23,13 @@ stages:
       displayName: 'Install .NET SDK'
       inputs:
         packageType: 'sdk'
-        version: '8.0.x'  # Changed from 6.0.x to 8.0.x
+        version: '8.0.x'
 
     - task: DotNetCoreCLI@2
       displayName: 'Restore NuGet Packages'
       inputs:
         command: 'restore'
-        projects: '**/*.csproj'  # Changed from $(solution)
+        projects: '**/*.csproj'
         feedsToUse: 'select'
 
     - task: DotNetCoreCLI@2
@@ -23,14 +37,14 @@ stages:
       inputs:
         command: 'build'
         arguments: '--configuration Release --no-restore'
-        projects: '**/*.csproj'  # Changed from $(solution)
+        projects: '**/*.csproj'
 
     - task: DotNetCoreCLI@2
       displayName: 'Run Tests'
       inputs:
         command: 'test'
         arguments: '--configuration Release --no-build --verbosity normal'
-        projects: '**/*Tests/*.csproj'  # More specific pattern
+        projects: '**/*Tests/*.csproj'
       condition: succeeded()
 
     - task: PublishBuildArtifacts@1
@@ -39,3 +53,35 @@ stages:
         PathtoPublish: '$(Build.SourcesDirectory)'
         ArtifactName: 'build-output'
         publishLocation: 'Container'
+
+# ======== ADD LOAD TEST STAGE HERE ========
+- stage: LoadTest
+  displayName: 'Load and Stress Testing'
+  dependsOn: Build
+  condition: succeeded()
+  
+  jobs:
+  - job: LoadTest
+    displayName: 'Run Load Tests'
+    pool:
+      vmImage: 'windows-latest'
+    
+    steps:
+    - task: PowerShell@2
+      displayName: 'Execute Load Test Simulation'
+      inputs:
+        targetType: 'filePath'
+        filePath: 'LoadTests/run-local.ps1'
+        pwsh: true
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Load Test Report'
+      inputs:
+        PathtoPublish: 'LoadTests/load-test-report.md'
+        ArtifactName: 'load-test-results'
+    
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Test Results'
+      inputs:
+        PathtoPublish: 'LoadTests/pipeline-results.properties'
+        ArtifactName: 'test-metrics'
