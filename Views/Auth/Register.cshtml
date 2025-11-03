@@ -1,0 +1,125 @@
+﻿@model RegisterViewModel
+
+<h2>Create a New Account</h2>
+
+<form asp-action="Register" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="FirstName"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="LastName"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="form-control" type="email" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control" type="password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="ConfirmPassword"></label>
+                <input asp-for="ConfirmPassword" class="form-control" type="password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Role"></label>
+        <select asp-for="Role" class="form-control" id="roleSelect">
+            <option value="Donor">Donor</option>
+            <option value="Volunteer">Volunteer</option>
+        </select>
+        <span asp-validation-for="Role" class="text-danger"></span>
+    </div>
+
+    <!-- Volunteer-Specific Fields (Initially Hidden) -->
+    <div id="volunteerFields" style="display: none;">
+        <div class="form-group">
+            <label asp-for="Skills"></label>
+            <textarea asp-for="Skills" class="form-control" placeholder="Describe your skills and qualifications"></textarea>
+            <span asp-validation-for="Skills" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Availability"></label>
+            <select asp-for="Availability" class="form-control">
+                <option value="">Select Availability</option>
+                <option value="Weekdays">Weekdays</option>
+                <option value="Weekends">Weekends</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Emergency">Emergency Response Only</option>
+            </select>
+            <span asp-validation-for="Availability" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="AdditionalNotes"></label>
+            <textarea asp-for="AdditionalNotes" class="form-control" placeholder="Any additional information"></textarea>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Phone"></label>
+        <input asp-for="Phone" class="form-control" />
+        <span asp-validation-for="Phone" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Address"></label>
+        <textarea asp-for="Address" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Address" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Register</button>
+    <a asp-action="Login" class="btn btn-secondary">Already have an account? Login</a>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const roleSelect = document.getElementById('roleSelect');
+            const volunteerFields = document.getElementById('volunteerFields');
+
+            // Function to toggle volunteer fields
+            function toggleVolunteerFields() {
+                if (roleSelect.value === 'Volunteer') {
+                    volunteerFields.style.display = 'block';
+                } else {
+                    volunteerFields.style.display = 'none';
+                }
+            }
+
+            // Initial check
+            toggleVolunteerFields();
+
+            // Add event listener for role changes
+            roleSelect.addEventListener('change', toggleVolunteerFields);
+        });
+    </script>
+}

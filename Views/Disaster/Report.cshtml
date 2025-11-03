@@ -1,0 +1,189 @@
+﻿@model DisasterReportModel
+
+<h2>Report a Disaster Incident</h2>
+
+<form asp-action="Report" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="form-group">
+        <label asp-for="Title"></label>
+        <input asp-for="Title" class="form-control" placeholder="Brief title of the disaster" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Description"></label>
+        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Detailed description of the disaster"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Location"></label>
+        <input asp-for="Location" class="form-control" placeholder="Specific location of the disaster" />
+        <span asp-validation-for="Location" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="DisasterType"></label>
+                <select asp-for="DisasterType" class="form-control">
+                    <option value="">Select Type</option>
+                    <option value="Flood">Flood</option>
+                    <option value="Earthquake">Earthquake</option>
+                    <option value="Fire">Fire</option>
+                    <option value="Storm">Storm</option>
+                    <option value="Drought">Drought</option>
+                    <option value="Landslide">Landslide</option>
+                    <option value="Hurricane">Hurricane</option>
+                    <option value="Tornado">Tornado</option>
+                    <option value="Tsunami">Tsunami</option>
+                    <option value="Other">Other</option>
+                </select>
+                <span asp-validation-for="DisasterType" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="SeverityLevel"></label>
+                <select asp-for="SeverityLevel" class="form-control">
+                    <option value="">Select Severity</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                </select>
+                <span asp-validation-for="SeverityLevel" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="PeopleAffected"></label>
+                <input asp-for="PeopleAffected" class="form-control" type="number" min="0" placeholder="Estimated number of people affected" />
+                <span asp-validation-for="PeopleAffected" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label asp-for="RequiredAidTypes"></label>
+                <select asp-for="RequiredAidTypes" class="form-control" multiple size="4" id="aidTypesSelect">
+                    <option value="Food">Food Supplies</option>
+                    <option value="Water">Clean Water</option>
+                    <option value="Shelter">Emergency Shelter</option>
+                    <option value="Medical">Medical Assistance</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Rescue">Search & Rescue</option>
+                    <option value="Transport">Transportation</option>
+                    <option value="Communication">Communication Equipment</option>
+                </select>
+                <small class="form-text text-muted">Hold Ctrl to select multiple options</small>
+                <span asp-validation-for="RequiredAidTypes" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="UrgentNeeds"></label>
+        <textarea asp-for="UrgentNeeds" class="form-control" rows="2" placeholder="Specific urgent needs and immediate requirements"></textarea>
+        <span asp-validation-for="UrgentNeeds" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="ContactInfo"></label>
+        <input asp-for="ContactInfo" class="form-control" placeholder="Your contact information for verification (email or phone)" />
+        <span asp-validation-for="ContactInfo" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="AdditionalInfo"></label>
+        <textarea asp-for="AdditionalInfo" class="form-control" rows="3" placeholder="Any additional information, coordinates, access routes, etc."></textarea>
+        <span asp-validation-for="AdditionalInfo" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-paper-plane me-2"></i>Submit Report
+        </button>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-times me-2"></i>Cancel
+        </a>
+    </div>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Convert multi-select to comma-separated string before form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            const aidTypesSelect = document.getElementById('aidTypesSelect');
+
+            form.addEventListener('submit', function(e) {
+                // Get selected options and convert to comma-separated string
+                const selectedOptions = Array.from(aidTypesSelect.selectedOptions)
+                    .map(option => option.value)
+                    .join(',');
+
+                // Set the value to the hidden field or update the model property
+                aidTypesSelect.value = selectedOptions;
+            });
+
+            // Initialize select2 for better multi-select UI (optional)
+            if ($().select2) {
+                $('#aidTypesSelect').select2({
+                    placeholder: "Select required aid types",
+                    allowClear: true
+                });
+            }
+        });
+
+        // Alternative: Simple multi-select to string conversion
+        function updateAidTypes() {
+            const select = document.getElementById('aidTypesSelect');
+            const selected = Array.from(select.selectedOptions).map(opt => opt.value).join(',');
+            // If you have a hidden field for the comma-separated value
+            document.getElementById('RequiredAidTypes').value = selected;
+        }
+
+        // Call this on change
+        document.getElementById('aidTypesSelect').addEventListener('change', updateAidTypes);
+    </script>
+
+    <style>
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            border-radius: 0.375rem;
+            border: 1px solid #ced4da;
+            padding: 0.75rem;
+        }
+
+            .form-control:focus {
+                border-color: #80bdff;
+                box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+            }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+        }
+
+        select[multiple] {
+            min-height: 120px;
+        }
+    </style>
+}

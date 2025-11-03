@@ -1,0 +1,32 @@
+﻿@using DisasterAlleviationFoundation.Models
+@model VolunteerRegistrationModel
+
+<h2>Become a Volunteer</h2>
+
+<form asp-action="Register" method="post">
+    <div class="form-group">
+        <label asp-for="Skills"></label>
+        <textarea asp-for="Skills" class="form-control" placeholder="Describe your skills and qualifications"></textarea>
+        <span asp-validation-for="Skills" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Availability"></label>
+        <select asp-for="Availability" class="form-control">
+            <option value="">Select Availability</option>
+            <option value="Weekdays">Weekdays</option>
+            <option value="Weekends">Weekends</option>
+            <option value="Full-time">Full-time</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Emergency">Emergency Response Only</option>
+        </select>
+        <span asp-validation-for="Availability" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="AdditionalNotes"></label>
+        <textarea asp-for="AdditionalNotes" class="form-control" placeholder="Any additional information"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Register as Volunteer</button>
+</form>

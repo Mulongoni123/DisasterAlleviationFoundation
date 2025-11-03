@@ -1,0 +1,496 @@
+﻿@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<!-- AntiForgery Token Hidden Input -->
+<input type="hidden" id="RequestVerificationToken" name="__RequestVerificationToken" value="@token" />
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-cog me-2"></i>Admin Dashboard</h2>
+                    <p class="text-muted">Welcome, @Model.AdminUser.FirstName! Manage the Disaster Alleviation Foundation platform.</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-danger fs-6">Administrator</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Users</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalUsers</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Donations</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalDonations</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-donate fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Amount</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">R@(Model.TotalDonationAmount.ToString("N2"))</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Total Disasters</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalDisasters</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Actions -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Pending Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-6">
+                            <div class="border-end">
+                                <h3 class="text-warning">@Model.PendingDonations</h3>
+                                <p class="text-muted">Pending Donations</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h3 class="text-info">@Model.PendingVolunteers</h3>
+                            <p class="text-muted">Volunteers to Approve</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>User Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h5 class="text-primary">@Model.TotalDonors</h5>
+                            <small class="text-muted">Donors</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h5 class="text-success">@Model.TotalVolunteers</h5>
+                            <small class="text-muted">Volunteers</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h5 class="text-danger">@Model.TotalAdmins</h5>
+                            <small class="text-muted">Admins</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Data & Pending Volunteers -->
+    <div class="row">
+        <!-- Recent Donations -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-donate me-2"></i>Recent Donations</h6>
+                </div>
+                <div class="card-body">
+                    @if (Model.RecentDonations.Any())
+                    {
+                        foreach (var donation in Model.RecentDonations)
+                        {
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                                <div>
+                                    <strong>@donation.User.FirstName</strong>
+                                    <br>
+                                    <small class="text-muted">@donation.DonationType - R@(donation.Amount.ToString("N2"))</small>
+                                </div>
+                                <div>
+                                    <span class="badge bg-info">@donation.Status</span>
+                                    <button class="btn btn-sm btn-outline-primary mt-1"
+                                            onclick="updateDonationStatus(@donation.DonationId, 'Approved')">
+                                        Approve
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">No recent donations.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Disasters -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Recent Disasters</h6>
+                </div>
+                <div class="card-body">
+                    @if (Model.RecentDisasters.Any())
+                    {
+                        foreach (var disaster in Model.RecentDisasters)
+                        {
+                            <div class="border-bottom pb-2 mb-2">
+                                <h6>@disaster.Title</h6>
+                                <p class="small text-muted mb-1">@disaster.Location</p>
+                                <p class="small">Reported by: @disaster.ReportedBy.FirstName</p>
+                                <span class="badge bg-info">@disaster.Status</span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">No recent disasters.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Volunteer Applications -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-user-plus me-2"></i>Volunteer Applications</h6>
+                </div>
+                <div class="card-body">
+                    @if (Model.PendingVolunteerApplications.Any())
+                    {
+                        foreach (var volunteer in Model.PendingVolunteerApplications)
+                        {
+                            <div class="border-bottom pb-2 mb-2">
+                                <h6>@volunteer.User.FirstName @volunteer.User.LastName</h6>
+                                <p class="small text-muted mb-1">Skills: @volunteer.Skills</p>
+                                <p class="small text-muted mb-2">Availability: @volunteer.Availability</p>
+                                <button class="btn btn-sm btn-success"
+                                        onclick="approveVolunteer(@volunteer.VolunteerId)">
+                                    <i class="fas fa-check me-1"></i>Approve
+                                </button>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">No pending volunteer applications.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h6 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="#" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-users me-2"></i>Manage Users
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a asp-controller="Donation" asp-action="Manage" class="btn btn-outline-success w-100">
+                                <i class="fas fa-donate me-2"></i>Manage Donations
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a asp-controller="Disaster" asp-action="Index" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-list me-2"></i>View Disasters
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a asp-controller="Volunteer" asp-action="ManageVolunteers" class="btn btn-outline-info w-100">
+                                <i class="fas fa-hands-helping me-2"></i>Manage Volunteers
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Robust function to get anti-forgery token
+        function getAntiForgeryToken() {
+            // Try multiple methods to get the token
+            let token = '';
+
+            // Method 1: Get from hidden input with specific ID
+            const tokenElement = document.getElementById('RequestVerificationToken');
+            if (tokenElement) {
+                token = tokenElement.value;
+                console.log('Token found via ID');
+                return token;
+            }
+
+            // Method 2: Get from input with name
+            const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            if (tokenInput) {
+                token = tokenInput.value;
+                console.log('Token found via name');
+                return token;
+            }
+
+            // Method 3: Try to find in any form
+            const forms = document.querySelectorAll('form');
+            for (let form of forms) {
+                const formToken = form.querySelector('input[name="__RequestVerificationToken"]');
+                if (formToken) {
+                    token = formToken.value;
+                    console.log('Token found in form');
+                    return token;
+                }
+            }
+
+            console.error('AntiForgery token not found!');
+            return '';
+        }
+
+        // Show notification function
+        function showNotification(message, type = 'info') {
+            // You can replace this with Toastr, SweetAlert, or any notification library
+            alert(`${type.toUpperCase()}: ${message}`);
+        }
+
+        // Approve Volunteer
+        function approveVolunteer(volunteerId) {
+            if (confirm('Are you sure you want to approve this volunteer?')) {
+                const token = getAntiForgeryToken();
+                if (!token) {
+                    showNotification('Security token missing. Please refresh the page.', 'error');
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("ApproveVolunteer", "Home")',
+                    type: 'POST',
+                    data: {
+                        volunteerId: volunteerId,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            showNotification(response.message, 'success');
+                            // Reload after 1 second to show the change
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            showNotification(response.message, 'error');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('AJAX Error:', error);
+                        console.error('Status:', status);
+                        console.error('Response:', xhr.responseText);
+                        showNotification('An error occurred while approving the volunteer. Please try again.', 'error');
+                    }
+                });
+            }
+        }
+
+        // Update Donation Status
+        function updateDonationStatus(donationId, status) {
+            if (confirm('Are you sure you want to update this donation status?')) {
+                const token = getAntiForgeryToken();
+                if (!token) {
+                    showNotification('Security token missing. Please refresh the page.', 'error');
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("UpdateDonationStatus", "Home")',
+                    type: 'POST',
+                    data: {
+                        donationId: donationId,
+                        status: status,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            showNotification(response.message, 'success');
+                            // Reload after 1 second to show the change
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            showNotification(response.message, 'error');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('AJAX Error:', error);
+                        console.error('Status:', status);
+                        console.error('Response:', xhr.responseText);
+                        showNotification('An error occurred while updating the donation status. Please try again.', 'error');
+                    }
+                });
+            }
+        }
+
+        // Update User Status (if needed)
+        function updateUserStatus(userId, role, isActive) {
+            const token = getAntiForgeryToken();
+            if (!token) {
+                showNotification('Security token missing. Please refresh the page.', 'error');
+                return;
+            }
+
+            $.ajax({
+                url: '@Url.Action("UpdateUserStatus", "Home")',
+                type: 'POST',
+                data: {
+                    UserId: userId,
+                    Role: role,
+                    IsActive: isActive,
+                    __RequestVerificationToken: token
+                },
+                success: function (response) {
+                    if (response.success) {
+                        showNotification(response.message, 'success');
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX Error:', error);
+                    console.error('Status:', status);
+                    console.error('Response:', xhr.responseText);
+                    showNotification('An error occurred while updating the user. Please try again.', 'error');
+                }
+            });
+        }
+
+        // Initialize when document is ready
+        $(document).ready(function() {
+            console.log('Admin Dashboard loaded successfully');
+            console.log('AntiForgery token available:', !!getAntiForgeryToken());
+        });
+    </script>
+
+    <style>
+        .card {
+            border: none;
+            border-radius: 10px;
+        }
+
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+
+        .border-left-primary {
+            border-left: 4px solid #4e73df !important;
+        }
+
+        .border-left-success {
+            border-left: 4px solid #1cc88a !important;
+        }
+
+        .border-left-info {
+            border-left: 4px solid #36b9cc !important;
+        }
+
+        .border-left-warning {
+            border-left: 4px solid #f6c23e !important;
+        }
+
+        .shadow {
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15) !important;
+        }
+
+        /* Loading animation for buttons */
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+
+            .btn-loading:after {
+                content: '';
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: 20px;
+                height: 20px;
+                margin: -10px 0 0 -10px;
+                border: 2px solid #ffffff;
+                border-radius: 50%;
+                border-right-color: transparent;
+                animation: spin 1s linear infinite;
+            }
+
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+}

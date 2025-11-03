@@ -1,0 +1,222 @@
+﻿@model IEnumerable<VolunteerTask>
+@{
+    ViewData["Title"] = "My Assigned Tasks";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tasks me-2"></i>My Assigned Tasks</h2>
+                <a asp-controller="Home" asp-action="VolunteerDashboard" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+            <p class="text-muted">View and manage your assigned disaster relief tasks.</p>
+        </div>
+    </div>
+
+    <!-- Task Statistics -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Tasks</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Completed</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(t => t.Status == "Completed")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">In Progress</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(t => t.Status == "In Progress")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-spinner fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Assigned</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(t => t.Status == "Assigned")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h6 class="mb-0"><i class="fas fa-list me-2"></i>My Tasks</h6>
+        </div>
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Task Type</th>
+                                <th>Disaster</th>
+                                <th>Description</th>
+                                <th>Urgency</th>
+                                <th>Status</th>
+                                <th>Assigned Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in Model)
+                            {
+                                <tr>
+                                    <td>@task.TaskType</td>
+                                    <td>@task.Disaster?.Title</td>
+                                    <td>@task.TaskDescription</td>
+                                    <td>
+                                        <span class="badge @GetUrgencyBadgeClass(task.Urgency)">@task.Urgency</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(task.Status)">@task.Status</span>
+                                    </td>
+                                    <td>@task.AssignedAt.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            @if (task.Status == "Assigned")
+                                            {
+                                                <button class="btn btn-sm btn-success" onclick="updateTaskStatus(@task.VolunteerTaskId, 'In Progress')">
+                                                    <i class="fas fa-play me-1"></i>Start
+                                                </button>
+                                            }
+                                            @if (task.Status == "In Progress")
+                                            {
+                                                <button class="btn btn-sm btn-primary" onclick="updateTaskStatus(@task.VolunteerTaskId, 'Completed')">
+                                                    <i class="fas fa-check me-1"></i>Complete
+                                                </button>
+                                            }
+                                            <button class="btn btn-sm btn-info" onclick="viewTaskDetails(@task.VolunteerTaskId)">
+                                                <i class="fas fa-eye me-1"></i>Details
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Tasks Assigned</h5>
+                    <p class="text-muted">You don't have any assigned tasks yet.</p>
+                    <a asp-action="AvailableTasks" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i>Browse Available Tasks
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetUrgencyBadgeClass(string urgency)
+    {
+        return urgency?.ToLower() switch
+        {
+            "critical" => "bg-danger",
+            "high" => "bg-warning",
+            "medium" => "bg-info",
+            "low" => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetStatusBadgeClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "completed" => "bg-success",
+            "in progress" => "bg-primary",
+            "assigned" => "bg-warning",
+            _ => "bg-secondary"
+        };
+    }
+}
+
+@section Scripts {
+    <script>
+        function updateTaskStatus(taskId, newStatus) {
+            const action = newStatus === 'In Progress' ? 'start' : 'complete';
+            if (confirm(`Are you sure you want to ${action} this task?`)) {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: '@Url.Action("UpdateTaskStatus", "Volunteer")',
+                    type: 'POST',
+                    data: {
+                        taskId: taskId,
+                        status: newStatus,
+                        __RequestVerificationToken: token
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error:', error);
+                        alert('An error occurred while updating the task status.');
+                    }
+                });
+            }
+        }
+
+        function viewTaskDetails(taskId) {
+            // You can implement a modal or redirect to detailed view
+            alert('View details for task ID: ' + taskId);
+        }
+    </script>
+}
