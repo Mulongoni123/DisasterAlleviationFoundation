@@ -286,10 +286,10 @@ stages:
               appName: '$(webAppName)'
               package: '$(Pipeline.Workspace)/webapp-package'
               deploymentMethod: 'auto'
-              deploymentSlot: 'staging-slot'
+             
 
-        postDeploy:
-          steps:
+        
+         
           - task: PowerShell@2
             displayName: 'Production Health Validation'
             inputs:
