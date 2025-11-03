@@ -1,0 +1,4 @@
+﻿# This file is for demonstration purposes  
+version: v0.1
+testName: Local-Stress-Test
+description: "Stress test configuration for local simulation"
