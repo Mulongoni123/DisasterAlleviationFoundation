@@ -11,6 +11,8 @@ public class ApplicationDbContext : DbContext
     // User and Authentication
     public DbSet<User> Users { get; set; }
 
+   
+
     // Volunteer Management
     public DbSet<Volunteer> Volunteers { get; set; }
     public DbSet<VolunteerAssignment> VolunteerAssignments { get; set; }

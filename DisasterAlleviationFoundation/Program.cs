@@ -1,11 +1,15 @@
-using System.Security.Cryptography;
 using DisasterAlleviationFoundation.Data;
 using DisasterAlleviationFoundation.Models;
+using DisasterAlleviationFoundation.Services;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IDonationService, DonationService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -87,6 +91,7 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
+public partial class Program { }
 // Seed Data Class (optional - for initial admin user)
 public static class SeedData
 {

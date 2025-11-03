@@ -11,7 +11,7 @@ namespace DisasterAlleviationFoundation.Controllers
     {
         private readonly ApplicationDbContext _context;
 
-        public DonationController(ApplicationDbContext context)
+        public DonationController(Services.DonationService donationService, ApplicationDbContext context)
         {
             _context = context;
         }
